@@ -28,10 +28,19 @@ MemoryXOConsoleUI::get_human_move(const bgf::Player<char>& player)
 {
     int row, col;
 
-    std::cout << player.get_name() << " (" 
-              << player.get_symbol() << "), enter row and column: ";
+    std::cout << player.get_name() << " ("
+              << player.get_symbol()
+              << "), enter row and column: ";
 
-    std::cin >> row >> col;
+    while (!(std::cin >> row >> col))
+    {
+        std::cin.clear();
+        std::cin.ignore(
+            std::numeric_limits<std::streamsize>::max(), '\n'
+        );
+
+        std::cout << "Invalid input. Enter two numbers: ";
+    }
 
     return bgf::Move<char>(row, col, player.get_symbol());
 } 
