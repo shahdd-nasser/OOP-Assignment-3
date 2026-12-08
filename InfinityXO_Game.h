@@ -1,5 +1,4 @@
 #pragma once
-
 #include "BoardGame_Framework.h"
 #include <deque>
 #include <array>

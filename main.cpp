@@ -1,6 +1,6 @@
 #include "BoardGame_Framework.h"
 #include "InfinityXO_Game.h"
-#include "MemoryXO_Game.h"
+//#include "MemoryXO_Game.h"
 #include <memory>
 #include <limits>
 #include <iostream>
@@ -17,7 +17,7 @@ void play_InfinityXO(){
     game.run();
 }
 
-void play_MemoryXO(){
+/*void play_MemoryXO(){
 
     auto ui = make_shared<MemoryXOConsoleUI>();
     auto board = make_shared<MemoryXOBoard>();
@@ -26,7 +26,7 @@ void play_MemoryXO(){
     bgf::GameEngine<char> game(board, players, ui);
     game.run();
 }
-
+*/
 int main(){
 
     int choice = -1;
@@ -50,7 +50,7 @@ int main(){
             play_InfinityXO();
             break;
         case 2:
-            play_MemoryXO();
+            //play_MemoryXO();
             break;
         case 0:
             break;
