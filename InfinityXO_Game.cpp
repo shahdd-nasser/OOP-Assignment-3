@@ -1,10 +1,8 @@
 #include "InfinityXO_Game.h"
-using namespace bgf;
-using namespace std;
 
-InfinityXOBoard::InfinityXOBoard(): Board<char>(3, 3, BLANK){}
+InfinityXOBoard::InfinityXOBoard(): bgf::Board<char>(3, 3, BLANK){}
 
-bool InfinityXOBoard::update_board (const Move<char>& move ){
+bool InfinityXOBoard::update_board (const bgf::Move<char>& move ){
     int x = move.get_x();
     int y = move.get_y();
     char symbol = move.get_symbol();
@@ -14,7 +12,7 @@ bool InfinityXOBoard::update_board (const Move<char>& move ){
     }
 
     board[x][y] = symbol;
-    n_moves++;
+    ++n_moves;
 
     move_history.push_back({x , y});
     
@@ -29,7 +27,7 @@ bool InfinityXOBoard::update_board (const Move<char>& move ){
     return true;
 }
 
-bool InfinityXOBoard::is_win(const Player<char>& player) const {
+bool InfinityXOBoard::is_win(const bgf::Player<char>& player) const {
     char s = player.get_symbol();
 
     for (int i = 0; i < 3; ++i) {
@@ -48,21 +46,59 @@ bool InfinityXOBoard::is_win(const Player<char>& player) const {
     return false;
 }
 
-bool InfinityXOBoard::is_draw(const Player<char>& player) const {
+bool InfinityXOBoard::is_draw(const bgf::Player<char>& player) const {
     return false;
 }
 
-vector<Move<char>> InfinityXOBoard::get_valid_moves(char symbol) const {
-    vector<Move<char>> moves;
+std::vector<bgf::Move<char>> InfinityXOBoard::get_valid_moves(char symbol) const {
+    std::vector<bgf::Move<char>> moves;
 
     for (int i = 0; i < rows; ++i) {
         for (int j = 0; j < columns; ++j) {
             if (board[i][j] == BLANK) {
 
-                Move<char> m(i, j, symbol);
+                bgf::Move<char> m(i, j, symbol);
                 moves.push_back(m);
             }
         }
     }
     return moves;
+}
+
+InfinityXOConsoleUI::InfinityXOConsoleUI() : bgf::ConsoleUI<char>(3){}
+
+std::array<std::shared_ptr<bgf::Player<char>>, 2> InfinityXOConsoleUI::setup_players() {
+    auto create_player = [this](const std::string& label, char symbol) -> std::shared_ptr<bgf::Player<char>> {
+        std::string name = prompt_player_name(label);
+        bgf::PlayerType type = prompt_player_type(label);
+
+        switch (type) {
+            case bgf::PlayerType::RANDOM:
+                return std::make_shared<bgf::RandomPlayer<char>>(name, symbol);
+            case bgf::PlayerType::AI:
+                return std::make_shared<bgf::RandomPlayer<char>>(name, symbol); //temporary until specialized AI is made
+            case bgf::PlayerType::HUMAN:
+            default:
+                return std::make_shared<bgf::Player<char>>(name, symbol, bgf::PlayerType::HUMAN);
+        }
+    };
+
+    return {
+        create_player("Player X", 'X'),
+        create_player("Player O", 'O')
+    };
+}
+
+std::optional<bgf::Move<char>> InfinityXOConsoleUI::get_human_move(const bgf::Player<char>& player) {
+    int x, y;
+    std::cout << "\n" << player.get_name() << " (" << player.get_symbol()
+        << "), enter x and y (0 to 2): ";
+
+    while (!(std::cin >> x >> y) || x < 0 || x > 2 || y < 0 || y > 2) {
+        std::cin.clear();
+        std::cin.ignore(std::numeric_limits<std::streamsize>::max(), '\n');
+        std::cout << "Invalid input. Please enter two numbers between 0 and 2: ";
+    }
+
+    return bgf::Move<char>(x, y, player.get_symbol());
 }
