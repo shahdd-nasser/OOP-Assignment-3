@@ -1,11 +1,8 @@
-
 #include "InfinityXO_Game.h"
-using namespace bgf;
-using namespace std;
 
-InfinityXOBoard::InfinityXOBoard(): Board<char>(3, 3, BLANK){}
+InfinityXOBoard::InfinityXOBoard(): bgf::Board<char>(3, 3, BLANK){}
 
-bool InfinityXOBoard::update_board (const Move<char>& move ){
+bool InfinityXOBoard::update_board (const bgf::Move<char>& move ){
     int x = move.get_x();
     int y = move.get_y();
     char symbol = move.get_symbol();
@@ -15,7 +12,7 @@ bool InfinityXOBoard::update_board (const Move<char>& move ){
     }
 
     board[x][y] = symbol;
-    n_moves++;
+    ++n_moves;
 
     move_history.push_back({x , y});
     
@@ -30,7 +27,7 @@ bool InfinityXOBoard::update_board (const Move<char>& move ){
     return true;
 }
 
-bool InfinityXOBoard::is_win(const Player<char>& player) const {
+bool InfinityXOBoard::is_win(const bgf::Player<char>& player) const {
     char s = player.get_symbol();
 
     for (int i = 0; i < 3; ++i) {
@@ -49,24 +46,25 @@ bool InfinityXOBoard::is_win(const Player<char>& player) const {
     return false;
 }
 
-bool InfinityXOBoard::is_draw(const Player<char>& player) const {
+bool InfinityXOBoard::is_draw(const bgf::Player<char>& player) const {
     return false;
 }
 
-vector<Move<char>> InfinityXOBoard::get_valid_moves(char symbol) const {
-    vector<Move<char>> moves;
+std::vector<bgf::Move<char>> InfinityXOBoard::get_valid_moves(char symbol) const {
+    std::vector<bgf::Move<char>> moves;
 
     for (int i = 0; i < rows; ++i) {
         for (int j = 0; j < columns; ++j) {
             if (board[i][j] == BLANK) {
 
-                Move<char> m(i, j, symbol);
+                bgf::Move<char> m(i, j, symbol);
                 moves.push_back(m);
             }
         }
     }
     return moves;
 }
+
 InfinityXOConsoleUI::InfinityXOConsoleUI() : bgf::ConsoleUI<char>(3){}
 
 std::array<std::shared_ptr<bgf::Player<char>>, 2> InfinityXOConsoleUI::setup_players() {
