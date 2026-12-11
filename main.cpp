@@ -1,4 +1,5 @@
 #include "BoardGame_Framework.h"
+#include "FiveByFiveXO_Game.h"
 #include "InfinityXO_Game.h"
 #include "MemoryXO_Game.h"
 #include <memory>
@@ -7,50 +8,47 @@
 
 using namespace std;
 
-void play_InfinityXO(){
-
-    auto ui = make_shared<InfinityXOConsoleUI>();
-    auto board = make_shared<InfinityXOBoard>();
+template <typename BoardType, typename UIType>
+void play_game(){
+    auto ui = make_shared<UIType>();
+    auto board = make_shared<BoardType>();
     auto players = ui->setup_players();
 
     bgf::GameEngine<char> game(board, players, ui);
     game.run();
 }
 
-void play_MemoryXO(){
 
-    auto ui = make_shared<MemoryXOConsoleUI>();
-    auto board = make_shared<MemoryXOBoard>();
-    auto players = ui->setup_players();
-
-    bgf::GameEngine<char> game(board, players, ui);
-    game.run();
-}
 
 int main(){
 
-    int choice = -1;
+    int choice;
     do{
-        cout << "\n============================\n"
-             << "        Board Games Menu       "
-             << "\n============================\n"
-             << "1. Infinity X-O\n"
-             << "2. Memory X-O\n"
-             << "0. Exit\n"
+        cout << "\n==========================\n"
+             << "     Board Games Menu"
+             << "\n==========================\n"
+             << "03. 5x5 X-O\n"
+             << "09. Infinity X-O\n"
+             << "10. Memory X-O\n"
+             << "00. Exit\n"
              << "Choose a game: ";
         
         if(!(cin>>choice)){
             cin.clear();
             cin.ignore(numeric_limits<streamsize>::max(), '\n');
+            choice = -1;
             continue;
         }
 
         switch(choice){
-        case 1:
-            play_InfinityXO();
+        case 3:
+            play_game<FiveByFiveXOBoard, FiveByFiveXOConsoleUI>();
             break;
-        case 2:
-            play_MemoryXO();
+        case 9:
+            play_game<InfinityXOBoard, InfinityXOConsoleUI>();
+            break;
+        case 10:
+            play_game<MemoryXOBoard, MemoryXOConsoleUI>();
             break;
         case 0:
             break;
