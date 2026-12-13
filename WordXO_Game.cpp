@@ -18,7 +18,10 @@ WordXOBoard::WordXOBoard() : bgf::Board<char>(3, 3, BLANK){
 }
 
 bool WordXOBoard::search_word(const std::string& word) const{
-   return std::binary_search(dictionary.begin(), dictionary.end(), word);
+    std::string rev_word(word.rbegin(), word.rend());
+    
+   return std::binary_search(dictionary.begin(), dictionary.end(), word) ||
+          std::binary_search(dictionary.begin(), dictionary.end(), rev_word);
 }
 
 bool WordXOBoard::update_board(const bgf::Move<char>& move){
