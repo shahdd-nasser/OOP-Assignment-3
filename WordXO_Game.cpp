@@ -19,7 +19,7 @@ WordXOBoard::WordXOBoard() : bgf::Board<char>(3, 3, BLANK){
 
 bool WordXOBoard::search_word(const std::string& word) const{
     std::string rev_word(word.rbegin(), word.rend());
-    
+
    return std::binary_search(dictionary.begin(), dictionary.end(), word) ||
           std::binary_search(dictionary.begin(), dictionary.end(), rev_word);
 }
@@ -90,6 +90,10 @@ bool WordXOBoard::is_draw(const bgf::Player<char>& player)const{
     return n_moves==9 && !is_win(player);
 }
 
+std::unique_ptr<bgf::Board<char>> WordXOBoard::clone() const {
+    return std::make_unique<WordXOBoard>(*this);
+}
+
 std::vector<bgf::Move<char>> WordXOBoard::get_valid_moves(char) const {
     std::vector<bgf::Move<char>> moves;
     moves.reserve((9 - n_moves)*26);
@@ -106,6 +110,214 @@ std::vector<bgf::Move<char>> WordXOBoard::get_valid_moves(char) const {
     return moves;
 }
 
+WordXOMinimaxPlayer::WordXOMinimaxPlayer(std::string name, char symbol)
+    : bgf::Player<char>(std::move(name), symbol, bgf::PlayerType::AI){}
+
+bool WordXOMinimaxPlayer::can_form_word_with_blank(const WordXOBoard& board, char a, char b, char c) const{
+    int blanks = (a == ' ') + (b == ' ') + (c == ' ');
+    if (blanks != 1){
+        return false;
+    }
+    for (char ch = 'A'; ch <= 'Z'; ++ch){
+        std::string candidate = {(a == ' ') ? ch : a, (b == ' ') ? ch : b, (c == ' ') ? ch : c};
+        if (board.search_word(candidate)){
+            return true;
+        }
+    }
+    return false;
+}
+
+int WordXOMinimaxPlayer::evaluate(const WordXOBoard& board) const{
+    int threats = 0;
+
+    for (int i = 0; i < 3; ++i){
+        if (can_form_word_with_blank(board, board.get_cell(i, 0), board.get_cell(i, 1), board.get_cell(i, 2))){
+            threats++;
+        }
+        if (can_form_word_with_blank(board, board.get_cell(0, i), board.get_cell(1, i), board.get_cell(2, i))){
+            threats++;
+        }
+    }
+
+    if (can_form_word_with_blank(board, board.get_cell(0, 0), board.get_cell(1, 1), board.get_cell(2, 2))){
+        threats++;
+    }
+    if (can_form_word_with_blank(board, board.get_cell(0, 2), board.get_cell(1, 1), board.get_cell(2, 0))){
+        threats++;
+    }
+
+    return threats;
+}
+
+std::vector<bgf::Move<char>> WordXOMinimaxPlayer::get_smart_moves(const WordXOBoard& board) const{
+    std::vector<bgf::Move<char>> winning_moves;
+    std::vector<bgf::Move<char>> threat_moves;
+    std::vector<bgf::Move<char>> normal_moves;
+
+    for (int i = 0; i < 3; ++i){
+        for (int j = 0; j < 3; ++j){
+
+            if (board.get_cell(i, j) != ' '){
+                continue;
+            }
+
+            for (char ch = 'A'; ch <= 'Z'; ++ch) {
+                char g[3][3];
+
+                for (int r = 0; r < 3; ++r){
+                    for (int c = 0; c < 3; ++c){
+                        g[r][c] = board.get_cell(r, c);
+                    }
+                }
+
+                g[i][j] = ch;
+
+                std::string row_w = {g[i][0], g[i][1], g[i][2]};
+                std::string col_w = {g[0][j], g[1][j], g[2][j]};
+                std::string d1_w = {g[0][0], g[1][1], g[2][2]};
+                std::string d2_w = {g[0][2], g[1][1], g[2][0]};
+
+                bool is_winning = (row_w.find(' ') == std::string::npos && board.search_word(row_w)) ||
+                                  (col_w.find(' ') == std::string::npos && board.search_word(col_w)) ||
+                                  (i == j && d1_w.find(' ') == std::string::npos && board.search_word(d1_w)) ||
+                                  (i + j == 2 && d2_w.find(' ') == std::string::npos && board.search_word(d2_w));
+
+                bgf::Move<char> move(i, j, ch);
+
+                if (is_winning){
+                    winning_moves.push_back(move);
+                    continue;
+                }
+
+                bool creates_threat = can_form_word_with_blank(board, g[i][0], g[i][1], g[i][2]) ||
+                                      can_form_word_with_blank(board, g[0][j], g[1][j], g[2][j]) ||
+                                      (i == j && can_form_word_with_blank(board, g[0][0], g[1][1], g[2][2])) ||
+                                      (i + j == 2 && can_form_word_with_blank(board, g[0][2], g[1][1], g[2][0]));
+
+                if (creates_threat){
+                    threat_moves.push_back(move);
+                } 
+                else{
+                    normal_moves.push_back(move);
+                }
+            }
+        }
+    }
+
+    if (!winning_moves.empty()){
+        return winning_moves;
+    }
+
+    threat_moves.insert(threat_moves.end(), normal_moves.begin(), normal_moves.end());
+
+    return threat_moves;
+}
+
+int WordXOMinimaxPlayer::minimax(bgf::Board<char>& sim_board, int depth, int max_depth, int alpha, int beta, bool is_maximizing) const{
+    bgf::Player<char> probe(this->name, this->symbol, bgf::PlayerType::AI);
+
+    if (sim_board.is_win(probe)){
+        return is_maximizing ? (depth - 10000) : (10000 - depth);
+    }
+
+    if (sim_board.is_draw(probe)){
+        return 0;
+    }
+
+    const auto* word_board = dynamic_cast<const WordXOBoard*>(&sim_board);
+    if (!word_board){
+        return 0;
+    }
+
+    if (depth >= max_depth){
+        int threats = evaluate(*word_board);
+        return is_maximizing ? (threats * 50) : (-threats * 50);
+    }
+
+    auto moves = get_smart_moves(*word_board);
+
+    if (is_maximizing){
+        int best_score = std::numeric_limits<int>::min();
+        for (const auto& move : moves) {
+            sim_board.update_board(move);
+            int score = minimax(sim_board, depth + 1, max_depth, alpha, beta, false);
+            sim_board.undo_move(move);
+
+            best_score = std::max(best_score, score);
+            alpha = std::max(alpha, best_score);
+            if (beta <= alpha) 
+                break;
+        }
+        return best_score;
+    } 
+    else{
+        int best_score = std::numeric_limits<int>::max();
+        for (const auto& move : moves) {
+            sim_board.update_board(move);
+            int score = minimax(sim_board, depth + 1, max_depth, alpha, beta, true);
+            sim_board.undo_move(move);
+
+            best_score = std::min(best_score, score);
+            beta = std::min(beta, best_score);
+            if (beta <= alpha) 
+                break;
+        }
+        return best_score;
+    }
+}
+
+std::optional<bgf::Move<char>> WordXOMinimaxPlayer::choose_move(){
+    const bgf::Board<char>* board = this->get_board_ptr();
+    if (!board){
+        return std::nullopt;
+    }
+
+    std::unique_ptr<bgf::Board<char>> sim_board = board->clone();
+    auto* word_board = dynamic_cast<WordXOBoard*>(sim_board.get());
+    if (!word_board){
+        return std::nullopt;
+    }
+
+    auto candidates = get_smart_moves(*word_board);
+    if (candidates.empty()){
+        return std::nullopt;
+    } 
+
+    int empty_cells = 9 - word_board->get_n_moves();
+    int max_depth = (empty_cells <= 6) ? 3 : 2;
+    int best_score = std::numeric_limits<int>::min();
+    int alpha = std::numeric_limits<int>::min();
+    int beta = std::numeric_limits<int>::max();
+    std::vector<bgf::Move<char>> best_moves;
+
+    for (const auto& move : candidates){
+        sim_board->update_board(move);
+        int score = minimax(*sim_board, 0, max_depth, alpha, beta, false);
+        sim_board->undo_move(move);
+
+        if (score > best_score){
+            best_score = score;
+            best_moves.clear();
+            best_moves.push_back(move);
+            alpha = best_score;
+
+            if (best_score >= 9000) 
+                break;
+        } 
+        else if (score == best_score){
+            best_moves.push_back(move);
+        }
+    }
+
+    if (best_moves.empty()){
+        return std::nullopt;
+    }
+    
+    int index = tie_counter % static_cast<int>(best_moves.size());
+    tie_counter++;
+    return best_moves[index];
+}
+
 WordXOConsoleUI::WordXOConsoleUI(): bgf::ConsoleUI<char>(3){}
 
 std::array<std::shared_ptr<bgf::Player<char>>, 2> WordXOConsoleUI::setup_players(){
@@ -117,7 +329,7 @@ std::array<std::shared_ptr<bgf::Player<char>>, 2> WordXOConsoleUI::setup_players
         case bgf::PlayerType::RANDOM:
             return std::make_shared<bgf::RandomPlayer<char>>(name, symbol);
         case bgf::PlayerType::AI:
-            return std::make_shared<bgf::RandomPlayer<char>>(name,symbol); //temporary
+            return std::make_shared<WordXOMinimaxPlayer>(name,symbol); 
         case bgf::PlayerType::HUMAN:
         default:
             return std::make_shared<bgf::Player<char>>(name,symbol, bgf::PlayerType::HUMAN);               
@@ -151,5 +363,3 @@ std::optional<bgf::Move<char>> WordXOConsoleUI::get_human_move(const bgf::Player
     letter = static_cast<char>(std::toupper(static_cast<unsigned char>(letter)));
     return bgf::Move<char>(x, y, letter);
 }
-
-
