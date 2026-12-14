@@ -70,17 +70,23 @@ InfinityXOConsoleUI::InfinityXOConsoleUI() : bgf::ConsoleUI<char>(3){}
 std::array<std::shared_ptr<bgf::Player<char>>, 2> InfinityXOConsoleUI::setup_players() {
     auto create_player = [this](const std::string& label, char symbol) -> std::shared_ptr<bgf::Player<char>> {
         std::string name = prompt_player_name(label);
-        bgf::PlayerType type = prompt_player_type(label);
-
-        switch (type) {
-            case bgf::PlayerType::RANDOM:
-                return std::make_shared<bgf::RandomPlayer<char>>(name, symbol);
-            case bgf::PlayerType::AI:
-                return std::make_shared<bgf::RandomPlayer<char>>(name, symbol); //temporary until specialized AI is made
-            case bgf::PlayerType::HUMAN:
-            default:
-                return std::make_shared<bgf::Player<char>>(name, symbol, bgf::PlayerType::HUMAN);
+        
+        int choise;
+        std::cout << "Choose " << label << " type:\n"
+                  << "1. Human\n"
+                  << "2. Random Computer\n"
+                  << "> ";
+        while(!(std::cin>>choise) || (choise != 1 && choise !=2)){
+           std::cin.clear();
+           std::cin.ignore(std::numeric_limits<std::streamsize>::max(), '\n');
+           std::cout << "Invalid choice. Enter 1 or 2: ";
         }
+
+        if(choise == 2){
+            return std::make_shared<bgf::RandomPlayer<char>>(name, symbol);
+        }
+
+        return std::make_shared<bgf::Player<char>>(name, symbol, bgf::PlayerType::HUMAN);
     };
 
     return {
