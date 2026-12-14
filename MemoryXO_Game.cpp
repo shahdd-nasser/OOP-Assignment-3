@@ -20,19 +20,6 @@ bool MemoryXOBoard::update_board(const bgf::Move<char>& move) {
     return true;
 }
 
-bool MemoryXOBoard::undo_move(const bgf::Move<char>& move) {
-    int x = move.get_x();
-    int y = move.get_y();
-
-    if (!in_bounds(x, y) || board[x][y] == BLANK) {
-        return false;
-    }
-
-    board[x][y] = BLANK;
-    --n_moves;
-    return true;
-}
-
 bool MemoryXOBoard::is_win(const bgf::Player<char>& player) const {
     char s = player.get_symbol();
 
@@ -65,10 +52,6 @@ std::vector<std::vector<char>> MemoryXOBoard::get_display_matrix() const {
     return display;
 }
 
-std::unique_ptr<bgf::Board<char>> MemoryXOBoard::clone() const {
-    return std::make_unique<MemoryXOBoard>(*this);
-}
-
 std::vector<bgf::Move<char>> MemoryXOBoard::get_valid_moves(char symbol) const {
     std::vector<bgf::Move<char>> moves;
     moves.reserve(9 - n_moves);
@@ -90,17 +73,24 @@ MemoryXOConsoleUI::MemoryXOConsoleUI()
 std::array<std::shared_ptr<bgf::Player<char>>, 2> MemoryXOConsoleUI::setup_players() {
     auto create_player = [this](const std::string& label, char symbol) -> std::shared_ptr<bgf::Player<char>> {
         std::string name = prompt_player_name(label);
-        bgf::PlayerType type = prompt_player_type(label);
 
-        switch (type) {
-        case bgf::PlayerType::RANDOM:
-        case bgf::PlayerType::AI:
-            return std::make_shared<bgf::RandomPlayer<char>>(name, symbol);
-        case bgf::PlayerType::HUMAN:
-        default:
-            return std::make_shared<bgf::Player<char>>(name, symbol, bgf::PlayerType::HUMAN);
+        int choise;
+        std::cout << "Choose " << label << " type:\n"
+                  << "1. Human\n"
+                  << "2. Random Computer\n"
+                  << "> ";
+        while(!(std::cin>>choise) || (choise != 1 && choise !=2)){
+           std::cin.clear();
+           std::cin.ignore(std::numeric_limits<std::streamsize>::max(), '\n');
+           std::cout << "Invalid choice. Enter 1 or 2: ";
         }
-        };
+
+        if(choise == 2){
+            return std::make_shared<bgf::RandomPlayer<char>>(name, symbol);
+        }
+
+        return std::make_shared<bgf::Player<char>>(name, symbol, bgf::PlayerType::HUMAN);
+    };
 
     return {
         create_player("Player X", 'X'),
