@@ -16,6 +16,8 @@
 #include "Games/Tic-Tac-Toe-4x4_Game.h"
 #include "Games/WordXO_Game.h"
 #include "Games/Pyramid-Tic-Tac-Toe_Game.h"
+#include "Games/NumericalXO_Game.h"
+#include "Games/MemoryXO_Game.h"
 
 
 #pragma comment(lib, "Comctl32.lib")
