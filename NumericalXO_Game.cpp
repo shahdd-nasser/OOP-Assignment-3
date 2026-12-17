@@ -280,8 +280,3 @@ void NumericalXOConsoleUI::display_board_matrix(
 
     cout << '\n';
 }
-
-shared_ptr<bgf::UI<int>> createNumericalXOConsoleUI()
-{
-    return make_shared<NumericalXOConsoleUI>();
-}
